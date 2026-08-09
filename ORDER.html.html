@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Order Tracker System</title>
+
+<style>
+*{
+  box-sizing:border-box;
+  font-family:Segoe UI,Arial,sans-serif;
+}
+
+body{
+  margin:0;
+  background:#f4f6f9;
+}
+
+header{
+  background:#2c3e50;
+  color:#fff;
+  padding:18px;
+  font-size:24px;
+  font-weight:bold;
+  text-align:center;
+}
+
+form{
+  background:#fff;
+  padding:20px;
+  display:flex;
+  gap:10px;
+  flex-wrap:wrap;
+  justify-content:center;
+  box-shadow:0 2px 8px rgba(0,0,0,.1);
+}
+
+input{
+  padding:10px;
+  border:1px solid #ccc;
+  border-radius:5px;
+}
+
+button{
+  padding:10px 18px;
+  border:none;
+  border-radius:5px;
+  cursor:pointer;
+  background:#3498db;
+  color:#fff;
+  font-weight:bold;
+}
+
+button:hover{
+  background:#2980b9;
+}
+
+.tabs{
+  display:flex;
+  margin-top:10px;
+}
+
+.tabs button{
+  flex:1;
+  border-radius:0;
+}
+
+.activeTab{
+  background:#27ae60!important;
+}
+
+.content{
+  display:none;
+  padding:20px;
+}
+
+.show{
+  display:block;
+}
+
+table{
+  width:100%;
+  border-collapse:collapse;
+  background:white;
+  margin-top:10px;
+}
+
+th,td{
+  padding:10px;
+  border:1px solid #ddd;
+  text-align:center;
+}
+
+th{
+  background:#34495e;
+  color:white;
+}
+
+.deleteBtn{
+  background:#e74c3c;
+}
+
+.deleteBtn:hover{
+  background:#c0392b;
+}
+
+.summary{
+  background:white;
+  margin:20px;
+  padding:15px;
+  box-shadow:0 2px 8px rgba(0,0,0,.1);
+}
+
+.badge{
+  background:#555;
+  padding:2px 8px;
+  border-radius:20px;
+  font-size:12px;
+  margin-left:5px;
+}
+
+.totalInput{
+  width:80px;
+  padding:5px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  🏬 Order Tracker System
+</header>
+
+<form id="orderForm">
+  <input type="text" id="blkLot" placeholder="Blk/Lot" required />
+  <input type="text" id="orders" placeholder="Orders" required />
+  <input type="number" id="total" placeholder="Total" required />
+  <button type="submit">Add Order</button>
+</form>
+
+<div class="tabs">
+  <button id="btnNew" class="activeTab" onclick="showTab('new')">
+    🆕 New <span class="badge" id="countNew">0</span>
+  </button>
+
+  <button id="btnPrepared" onclick="showTab('prepared')">
+    🛠 Prepared <span class="badge" id="countPrepared">0</span>
+  </button>
+
+  <button id="btnDelivered" onclick="showTab('delivered')">
+    ✅ Delivered <span class="badge" id="countDelivered">0</span>
+  </button>
+</div>
+
+<div id="new" class="content show">
+  <table>
+    <thead>
+      <tr>
+        <th>Blk/Lot</th>
+        <th>Orders</th>
+        <th>Total</th>
+        <th>Status</th>
+        <th>Timestamp</th>
+        <th>Delete</th>
+      </tr>
+    </thead>
+    <tbody id="newBody"></tbody>
+  </table>
+</div>
+
+<div id="prepared" class="content">
+  <table>
+    <thead>
+      <tr>
+        <th>Blk/Lot</th>
+        <th>Orders</th>
+        <th>Total</th>
+        <th>Status</th>
+        <th>Timestamp</th>
+        <th>Delete</th>
+      </tr>
+    </thead>
+    <tbody id="preparedBody"></tbody>
+  </table>
+</div>
+
+<div id="delivered" class="content">
+  <table>
+    <thead>
+      <tr>
+        <th>Blk/Lot</th>
+        <th>Orders</th>
+        <th>Total</th>
+        <th>Status</th>
+        <th>Timestamp</th>
+        <th>Delete</th>
+      </tr>
+    </thead>
+    <tbody id="deliveredBody"></tbody>
+  </table>
+</div>
+
+<div style="padding:20px;">
+  <button onclick="createSummary()">📊 Create Summary</button>
+  <button onclick="save()">💾 Save Orders</button>
+</div>
+
+<div id="summary" class="summary"></div>
+
+<script>
+const form = document.getElementById("orderForm");
+const newBody = document.getElementById("newBody");
+const preparedBody = document.getElementById("preparedBody");
+const deliveredBody = document.getElementById("deliveredBody");
+const summary = document.getElementById("summary");
+
+form.addEventListener("submit", function(e){
+  e.preventDefault();
+
+  const order = {
+    blkLot: document.getElementById("blkLot").value,
+    orders: document.getElementById("orders").value,
+    total: document.getElementById("total").value,
+    status: "New",
+    timestamp: new Date().toLocaleString()
+  };
+
+  createRow(order);
+  save();
+  createSummary();
+  form.reset();
+});
+
+function createRow(order){
+  const row = document.createElement("tr");
+
+  row.innerHTML = `
+    <td>${order.blkLot}</td>
+    <td>${order.orders}</td>
+    <td><input type="number" value="${order.total}" class="totalInput"></td>
+    <td>
+      <select>
+        <option ${order.status === "New" ? "selected" : ""}>New</option>
+        <option ${order.status === "Prepared" ? "selected" : ""}>Prepared</option>
+        <option ${order.status === "Delivered" ? "selected" : ""}>Delivered</option>
+      </select>
+    </td>
+    <td>${order.timestamp}</td>
+    <td><button class="deleteBtn">Delete</button></td>
+  `;
+
+  const totalInput = row.querySelector(".totalInput");
+  totalInput.addEventListener("input", function(){
+    save();
+    createSummary();
+  });
+
+  const select = row.querySelector("select");
+  select.addEventListener("change", function(){
+    row.cells[4].innerText = new Date().toLocaleString();
+    move(row, this.value);
+    save();
+    createSummary();
+  });
+
+  row.querySelector(".deleteBtn").addEventListener("click", function(){
+    row.remove();
+    updateCount();
+    save();
+    createSummary();
+  });
+
+  move(row, order.status, false);
+  updateCount();
+}
+
+function move(row, status, count=true){
+  if(status === "New") newBody.appendChild(row);
+  if(status === "Prepared") preparedBody.appendChild(row);
+  if(status === "Delivered") deliveredBody.appendChild(row);
+
+  if(count) updateCount();
+}
+
+function updateCount(){
+  document.getElementById("countNew").innerText = newBody.children.length;
+  document.getElementById("countPrepared").innerText = preparedBody.children.length;
+  document.getElementById("countDelivered").innerText = deliveredBody.children.length;
+}
+
+function save(){
+  const data = [];
+
+  document.querySelectorAll("tbody tr").forEach(r => {
+    data.push({
+      blkLot: r.cells[0].innerText,
+      orders: r.cells[1].innerText,
+      total: r.querySelector(".totalInput").value,
+      status: r.querySelector("select").value,
+      timestamp: r.cells[4].innerText
+    });
+  });
+
+  localStorage.setItem("orders", JSON.stringify(data));
+}
+
+function load(){
+  const data = JSON.parse(localStorage.getItem("orders")) || [];
+  data.forEach(createRow);
+  createSummary();
+}
+
+function createSummary(){
+  let html = "<h2>Order Summary</h2><ul>";
+  let totalSales = 0;
+
+  document.querySelectorAll("tbody tr").forEach(r => {
+    const t = parseFloat(r.querySelector(".totalInput").value) || 0;
+    totalSales += t;
+
+    html += `<li>
+      <b>${r.cells[0].innerText}</b> |
+      ${r.cells[1].innerText} |
+      ₱${t.toFixed(2)} |
+      ${r.querySelector("select").value} |
+      ${r.cells[4].innerText}
+    </li>`;
+  });
+
+  html += "</ul>";
+  html += `<h3>Total Sales: ₱${totalSales.toFixed(2)}</h3>`;
+
+  summary.innerHTML = html;
+}
+
+function showTab(tab){
+  document.querySelectorAll(".content").forEach(c => c.classList.remove("show"));
+  document.getElementById(tab).classList.add("show");
+
+  document.querySelectorAll(".tabs button").forEach(b => b.classList.remove("activeTab"));
+
+  const btn = document.getElementById(
+    "btn" + tab.charAt(0).toUpperCase() + tab.slice(1)
+  );
+  btn.classList.add("activeTab");
+}
+
+load();
+</script>
+
+</body>
+</html>
